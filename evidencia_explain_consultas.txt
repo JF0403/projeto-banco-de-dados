@@ -1,5 +1,5 @@
 ANALYZE
-=== TESTE 1 (ANTES DO INDICE): Reservas ativas de um usuario ===
+=== TESTE 1 (ANTES): Reservas ativas de um usuario ===
                                                                  QUERY PLAN                                                                 
 --------------------------------------------------------------------------------------------------------------------------------------------
  Hash Join  (cost=14.10..380.51 rows=19 width=105) (actual time=0.234..1.047 rows=14.00 loops=1)
@@ -27,7 +27,7 @@ ANALYZE
  Execution Time: 1.096 ms
 (23 linhas)
 
-=== TESTE 2 (ANTES DO INDICE): Reservas canceladas nos ultimos 7 dias ===
+=== TESTE 2 (ANTES): Reservas canceladas nos ultimos 7 dias ===
                                                   QUERY PLAN                                                  
 --------------------------------------------------------------------------------------------------------------
  Seq Scan on reserva  (cost=0.00..449.57 rows=594 width=47) (actual time=0.011..1.234 rows=68.00 loops=1)
@@ -43,7 +43,7 @@ ANALYZE
 CREATE INDEX
 CREATE INDEX
 ANALYZE
-=== TESTE 1 (DEPOIS DO INDICE): Reservas ativas de um usuario ===
+=== TESTE 1 (DEPOIS): Reservas ativas de um usuario ===
                                                                      QUERY PLAN                                                                     
 ----------------------------------------------------------------------------------------------------------------------------------------------------
  Hash Join  (cost=18.58..84.59 rows=19 width=105) (actual time=0.088..0.103 rows=14.00 loops=1)
@@ -75,7 +75,7 @@ ANALYZE
  Execution Time: 0.132 ms
 (27 linhas)
 
-=== TESTE 2 (DEPOIS DO INDICE): Reservas canceladas nos ultimos 7 dias ===
+=== TESTE 2 (DEPOIS): Reservas canceladas nos ultimos 7 dias ===
                                                               QUERY PLAN                                                               
 ---------------------------------------------------------------------------------------------------------------------------------------
  Bitmap Heap Scan on reserva  (cost=5.01..140.85 rows=70 width=47) (actual time=0.050..0.067 rows=68.00 loops=1)
