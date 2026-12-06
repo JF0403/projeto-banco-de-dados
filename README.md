@@ -18,7 +18,6 @@ Aplicação CLI mínima em Python (`psycopg` puro, sem ORM) atuando apenas como 
 
 ### Modelo Conceitual
 
-![Modelo Conceitual](docs/modelo_er.png)
 
 ```mermaid
 erDiagram
@@ -30,7 +29,6 @@ erDiagram
 
 ### Modelo Lógico
 
-![Modelo Lógico](docs/modelo_relacional.png)
 
 ```mermaid
 erDiagram

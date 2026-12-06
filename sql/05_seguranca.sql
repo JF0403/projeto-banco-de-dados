@@ -1,3 +1,5 @@
+setx PGCLIENTENCODING UTF8
+
 -- Criação da role da aplicação
 DO $$
 BEGIN

@@ -1,3 +1,5 @@
+setx PGCLIENTENCODING UTF8
+
 INSERT INTO recurso (nome, descricao) VALUES
     ('Projetor Multimídia', 'Projetor Full HD HDMI fixo no teto'),
     ('Ar-Condicionado', 'Climatização split 24.000 BTUs'),

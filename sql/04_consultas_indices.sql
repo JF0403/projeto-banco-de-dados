@@ -1,3 +1,5 @@
+setx PGCLIENTENCODING UTF8
+
 ANALYZE reserva;
 
 \echo '=== TESTE 1 (ANTES): Reservas ativas de um usuario ==='
