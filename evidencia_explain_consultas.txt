@@ -1,0 +1,171 @@
+ANALYZE
+=== TESTE 1 (ANTES DO INDICE): Reservas ativas de um usuario ===
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=14.10..380.51 rows=19 width=105) (actual time=0.234..1.047 rows=14.00 loops=1)
+   Hash Cond: (r.sala_id = s.sala_id)
+   Buffers: shared hit=182
+   ->  Nested Loop  (cost=0.27..366.54 rows=19 width=57) (actual time=0.199..1.006 rows=14.00 loops=1)
+         Buffers: shared hit=181
+         ->  Index Only Scan using usuario_pkey on usuario u  (cost=0.27..8.29 rows=1 width=4) (actual time=0.130..0.131 rows=1.00 loops=1)
+               Index Cond: (usuario_id = 42)
+               Heap Fetches: 1
+               Index Searches: 1
+               Buffers: shared hit=3
+         ->  Seq Scan on reserva r  (cost=0.00..358.06 rows=19 width=61) (actual time=0.064..0.869 rows=14.00 loops=1)
+               Filter: ((usuario_id = 42) AND (status = 'ATIVA'::status_reserva_enum))
+               Rows Removed by Filter: 11990
+               Buffers: shared hit=178
+   ->  Hash  (cost=11.70..11.70 rows=170 width=62) (actual time=0.019..0.019 rows=15.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=1
+         ->  Seq Scan on sala s  (cost=0.00..11.70 rows=170 width=62) (actual time=0.010..0.011 rows=15.00 loops=1)
+               Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=213 dirtied=1
+ Planning Time: 4.588 ms
+ Execution Time: 1.096 ms
+(23 linhas)
+
+=== TESTE 2 (ANTES DO INDICE): Reservas canceladas nos ultimos 7 dias ===
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Seq Scan on reserva  (cost=0.00..449.57 rows=594 width=47) (actual time=0.011..1.234 rows=68.00 loops=1)
+   Filter: ((status = 'CANCELADA'::status_reserva_enum) AND (lower(periodo) >= (now() - '7 days'::interval)))
+   Rows Removed by Filter: 11936
+   Buffers: shared hit=178
+ Planning:
+   Buffers: shared hit=2
+ Planning Time: 0.083 ms
+ Execution Time: 1.242 ms
+(8 linhas)
+
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+=== TESTE 1 (DEPOIS DO INDICE): Reservas ativas de um usuario ===
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Join  (cost=18.58..84.59 rows=19 width=105) (actual time=0.088..0.103 rows=14.00 loops=1)
+   Hash Cond: (r.sala_id = s.sala_id)
+   Buffers: shared hit=18 read=2
+   ->  Nested Loop  (cost=4.75..70.62 rows=19 width=57) (actual time=0.066..0.077 rows=14.00 loops=1)
+         Buffers: shared hit=17 read=2
+         ->  Index Only Scan using usuario_pkey on usuario u  (cost=0.27..8.29 rows=1 width=4) (actual time=0.009..0.009 rows=1.00 loops=1)
+               Index Cond: (usuario_id = 42)
+               Heap Fetches: 1
+               Index Searches: 1
+               Buffers: shared hit=3
+         ->  Bitmap Heap Scan on reserva r  (cost=4.48..62.14 rows=19 width=61) (actual time=0.055..0.064 rows=14.00 loops=1)
+               Recheck Cond: ((usuario_id = 42) AND (status = 'ATIVA'::status_reserva_enum))
+               Heap Blocks: exact=14
+               Buffers: shared hit=14 read=2
+               ->  Bitmap Index Scan on idx_reserva_usuario_status  (cost=0.00..4.48 rows=19 width=0) (actual time=0.040..0.041 rows=14.00 loops=1)
+                     Index Cond: ((usuario_id = 42) AND (status = 'ATIVA'::status_reserva_enum))
+                     Index Searches: 1
+                     Buffers: shared read=2
+   ->  Hash  (cost=11.70..11.70 rows=170 width=62) (actual time=0.013..0.014 rows=15.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 9kB
+         Buffers: shared hit=1
+         ->  Seq Scan on sala s  (cost=0.00..11.70 rows=170 width=62) (actual time=0.007..0.009 rows=15.00 loops=1)
+               Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=42 read=2
+ Planning Time: 0.352 ms
+ Execution Time: 0.132 ms
+(27 linhas)
+
+=== TESTE 2 (DEPOIS DO INDICE): Reservas canceladas nos ultimos 7 dias ===
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on reserva  (cost=5.01..140.85 rows=70 width=47) (actual time=0.050..0.067 rows=68.00 loops=1)
+   Recheck Cond: ((status = 'CANCELADA'::status_reserva_enum) AND (lower(periodo) >= (now() - '7 days'::interval)))
+   Heap Blocks: exact=8
+   Buffers: shared hit=8 read=2
+   ->  Bitmap Index Scan on idx_reserva_status_inicio  (cost=0.00..4.99 rows=70 width=0) (actual time=0.041..0.041 rows=68.00 loops=1)
+         Index Cond: ((status = 'CANCELADA'::status_reserva_enum) AND (lower(periodo) >= (now() - '7 days'::interval)))
+         Index Searches: 1
+         Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.082 ms
+ Execution Time: 0.077 ms
+(12 linhas)
+
+=== CONSULTA ANALITICA 1: Salas mais demandadas (JOIN + GROUP BY/HAVING) ===
+ codigo |                nome                |  tipo_sala  | total_reservas_ativas | media_participantes | capacidade 
+--------+------------------------------------+-------------+-----------------------+---------------------+------------
+ LAB-06 | Laboratório de Hardware            | LABORATORIO |                   749 |                10.5 |         20
+ LAB-02 | Laboratório de Programação II      | LABORATORIO |                   745 |                15.6 |         30
+ CI-104 | Sala de Aula 104                   | SALA_AULA   |                   742 |                18.4 |         35
+ AUD-01 | Auditório Principal                | AUDITORIO   |                   738 |                90.4 |        180
+ LAB-04 | Laboratório de Redes e SO          | LABORATORIO |                   738 |                12.9 |         25
+ AUD-02 | Mini-Auditório                     | AUDITORIO   |                   730 |                44.0 |         90
+ CI-102 | Sala de Aula 102                   | SALA_AULA   |                   727 |                22.4 |         45
+ CI-202 | Sala de Aula 202                   | SALA_AULA   |                   727 |                25.6 |         50
+ LAB-03 | Laboratório de Banco de Dados      | LABORATORIO |                   727 |                13.5 |         25
+ LAB-05 | Laboratório de Visão Computacional | LABORATORIO |                   726 |                10.7 |         20
+ CI-201 | Sala de Aula 201                   | SALA_AULA   |                   723 |                26.5 |         50
+ CI-101 | Sala de Aula 101                   | SALA_AULA   |                   723 |                22.5 |         45
+ LAB-01 | Laboratório de Programação I       | LABORATORIO |                   718 |                15.4 |         30
+ CI-103 | Sala de Aula 103                   | SALA_AULA   |                   710 |                30.6 |         60
+(14 linhas)
+
+=== CONSULTA ANALITICA 2: Usuarios acima da media (Subconsulta) ===
+ usuario_id |       nome        | tipo_usuario | qtd_reservas 
+------------+-------------------+--------------+--------------
+        206 | Usuário Teste 206 | ALUNO        |           35
+        376 | Usuário Teste 376 | ALUNO        |           34
+        469 | Usuário Teste 469 | ALUNO        |           32
+         70 | Usuário Teste 70  | PROFESSOR    |           32
+         25 | Usuário Teste 25  | ALUNO        |           32
+         66 | Usuário Teste 66  | ALUNO        |           32
+        252 | Usuário Teste 252 | ALUNO        |           32
+        101 | Usuário Teste 101 | ALUNO        |           31
+        425 | Usuário Teste 425 | ALUNO        |           31
+        396 | Usuário Teste 396 | ALUNO        |           31
+        213 | Usuário Teste 213 | ALUNO        |           31
+        495 | Usuário Teste 495 | TECNICO      |           31
+        433 | Usuário Teste 433 | ALUNO        |           30
+        440 | Usuário Teste 440 | PROFESSOR    |           30
+        278 | Usuário Teste 278 | ALUNO        |           30
+(15 linhas)
+
+=== CONSULTA ANALITICA 3: Taxa de cancelamento por tipo de sala (CTE) ===
+  tipo_sala  | total_geral | total_canceladas | pct_cancelamento 
+-------------+-------------+------------------+------------------
+ SALA_AULA   |        2690 |              415 |            15.43
+ AUDITORIO   |         896 |              130 |            14.51
+ LABORATORIO |        2690 |              374 |            13.90
+(3 linhas)
+
+=== CONSULTA ANALITICA 4: Ranking de horas por bloco (RANK() OVER) ===
+     bloco     | codigo |                nome                | total_horas | posicao_no_bloco 
+---------------+--------+------------------------------------+-------------+------------------
+ Bloco A       | CI-104 | Sala de Aula 104                   |     1256.00 |                1
+ Bloco A       | CI-102 | Sala de Aula 102                   |     1239.00 |                2
+ Bloco A       | CI-101 | Sala de Aula 101                   |     1234.00 |                3
+ Bloco A       | CI-103 | Sala de Aula 103                   |     1216.00 |                4
+ Bloco B       | CI-201 | Sala de Aula 201                   |     1231.00 |                1
+ Bloco B       | CI-202 | Sala de Aula 202                   |     1223.00 |                2
+ Bloco C       | LAB-02 | Laboratório de Programação II      |     1272.00 |                1
+ Bloco C       | LAB-04 | Laboratório de Redes e SO          |     1254.00 |                2
+ Bloco C       | LAB-03 | Laboratório de Banco de Dados      |     1239.00 |                3
+ Bloco C       | LAB-01 | Laboratório de Programação I       |     1231.00 |                4
+ Bloco Central | AUD-01 | Auditório Principal                |     1253.00 |                1
+ Bloco Central | AUD-02 | Mini-Auditório                     |     1234.00 |                2
+ Bloco D       | LAB-06 | Laboratório de Hardware            |     1262.00 |                1
+ Bloco D       | LAB-05 | Laboratório de Visão Computacional |     1243.00 |                2
+(14 linhas)
+
+=== CONSULTA ANALITICA 5: Demanda por recurso das salas (JOIN N:N) ===
+       recurso        | qtd_salas_com_recurso | reservas_ativas_utilizando 
+----------------------+-----------------------+----------------------------
+ Ar-Condicionado      |                    14 |                      10223
+ Projetor Multimídia  |                    14 |                      10223
+ Quadro Branco        |                    12 |                       8755
+ Computadores Desktop |                     6 |                       4403
+ Lousa Interativa     |                     2 |                       1468
+ Sistema de Som       |                     2 |                       1468
+(6 linhas)
+
